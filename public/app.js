@@ -32,6 +32,5 @@ async function refresh(){
  statusLine.textContent=saved.some(r=>r.error)?'Hämtfel · senaste tillgängliga kurser visas':'Yahoo Finance · kurstid i svensk tid';
  }catch{statusLine.textContent='Anslutning saknas · visar senast sparade kurser'}finally{busy=false}
 }
-document.querySelector('#date').textContent=new Date().toLocaleDateString('sv-SE',{weekday:'long',day:'numeric',month:'long'});
-render();refresh();setInterval(refresh,15000);document.addEventListener('visibilitychange',refresh);document.querySelector('#refresh').onclick=refresh;
+render();refresh();setInterval(refresh,15000);document.addEventListener('visibilitychange',refresh);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
