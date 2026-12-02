@@ -1,0 +1,21 @@
+name: Håll Marknad vaken
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '50 7 * * 1-5'
+      timezone: Europe/Stockholm
+    - cron: '*/10 8-21 * * 1-5'
+      timezone: Europe/Stockholm
+    - cron: '0,10 22 * * 1-5'
+      timezone: Europe/Stockholm
+
+permissions: {}
+
+jobs:
+  anropa-render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Öppna Marknads startsida
+        run: curl --fail --silent --show-error --max-time 120 --output /dev/null https://marknad-pwa.onrender.com/
