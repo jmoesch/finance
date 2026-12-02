@@ -3,11 +3,11 @@ name: Håll Marknad vaken
 on:
   workflow_dispatch:
   schedule:
-    - cron: '50 7 * * 1-5'
+    - cron: '52,57 7 * * 1-5'
       timezone: Europe/Stockholm
-    - cron: '*/10 8-21 * * 1-5'
+    - cron: '2-57/5 8-21 * * 1-5'
       timezone: Europe/Stockholm
-    - cron: '0,10 22 * * 1-5'
+    - cron: '2,7 22 * * 1-5'
       timezone: Europe/Stockholm
 
 permissions: {}
