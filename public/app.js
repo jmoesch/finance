@@ -24,13 +24,14 @@ function render(){
 }
 async function refresh(){
  if(busy||document.hidden)return;busy=true;
- try{const response=await fetch('./api/quotes',{cache:'no-store',signal:AbortSignal.timeout(20000)});
+ if(saved.some(row=>Number.isFinite(row.price)))statusLine.textContent='Sparade kurser · hämtar senaste';
+ try{const response=await fetch('./api/quotes',{cache:'no-store',signal:AbortSignal.timeout(90000)});
  if(!response.ok)throw Error();const data=await response.json();
  if(!Array.isArray(data)||data.length!==8)throw Error();
  saved=data.map(r=>r.error&&!r.time?{...saved.find(x=>x.symbol===r.symbol),...r}:r);
  render();try{localStorage.watch=JSON.stringify(saved)}catch{}
  statusLine.textContent=saved.some(r=>r.error)?'Hämtfel · senaste tillgängliga kurser visas':'Yahoo Finance · kurstid i svensk tid';
- }catch{statusLine.textContent='Anslutning saknas · visar senast sparade kurser'}finally{busy=false}
+ }catch{statusLine.textContent='Kunde inte hämta kurser · försöker igen'}finally{busy=false}
 }
 render();refresh();setInterval(refresh,15000);document.addEventListener('visibilitychange',refresh);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
