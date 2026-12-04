@@ -1,4 +1,4 @@
-const version = 'marknad-shell-1.0.2';
+const version = 'marknad-shell-1.0.3';
 const root = new URL('./', self.registration.scope);
 const assets = ['./', './app.js', './style.css', './manifest.webmanifest', './icon.png', './icon192.png'];
 const urls = assets.map(path => new URL(path, root).href);

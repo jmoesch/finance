@@ -12,9 +12,19 @@ function render(){
  item('h2',r.name,label);item('em',r.symbol,label);
  const graph=item('div','',row),pts=r.points||[];
  if(pts.length>1){
- const ys=pts.map(p=>p[1]),lo=Math.min(...ys),hi=Math.max(...ys),span=pts.at(-1)[0]-pts[0][0]||1;
- const path=pts.map(([t,y],i)=>(i?'L':'M')+((t-pts[0][0])/span*100).toFixed(2)+' '+(31-(y-lo)/(hi-lo||1)*28).toFixed(2)).join(' ');
- graph.innerHTML='<svg aria-label="Intradagskurs" viewBox="0 0 100 34" preserveAspectRatio="none"><path fill="none" stroke="#528478" stroke-width="1.7" vector-effect="non-scaling-stroke" d="'+path+'"/></svg>';
+ // Recover the same previous close used for the displayed daily change.
+ const previousClose=r.price/(1+r.change/100);
+ const hasReference=Number.isFinite(r.change)&&Number.isFinite(previousClose)&&previousClose>0;
+ const series=hasReference?pts.map(([t,y])=>[t,(y/previousClose-1)*100]):pts;
+ const values=series.map(p=>p[1]);
+ const lo=hasReference?Math.min(-0.25,...values):Math.min(...values);
+ const hi=hasReference?Math.max(0.25,...values):Math.max(...values);
+ const span=series.at(-1)[0]-series[0][0]||1;
+ const plotY=y=>(31-(y-lo)/(hi-lo||1)*28).toFixed(2);
+ const path=series.map(([t,y],i)=>(i?'L':'M')+((t-series[0][0])/span*100).toFixed(2)+' '+plotY(y)).join(' ');
+ const zeroLine=hasReference?'<path d="M0 '+plotY(0)+' H100" stroke="#8a968e" stroke-width="0.75" vector-effect="non-scaling-stroke"/>':'';
+ const labelText=hasReference?'Intradagsutveckling mot föregående stängning, tunn linje vid 0 %':'Intradagskurs';
+ graph.innerHTML='<svg role="img" aria-label="'+labelText+'" viewBox="0 0 100 34" preserveAspectRatio="none">'+zeroLine+'<path fill="none" stroke="#528478" stroke-width="1.7" vector-effect="non-scaling-stroke" d="'+path+'"/></svg>';
  }
  const value=item('div','',row);value.className='value';
  item('strong',Number.isFinite(r.price)?fmt(r.price,r.type==='Valuta'?4:2):'—',value);
