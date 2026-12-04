@@ -8,7 +8,11 @@ function item(tag,text,parent){const el=document.createElement(tag);el.textConte
 function render(){
  rows.replaceChildren();
  for(const r of saved){
- const row=item('article','',rows),label=item('div','',row);
+ const row=item('article','',rows),label=item('a','',row);
+ label.className='instrument-link';
+ label.href='https://finance.yahoo.com/quote/'+encodeURIComponent(r.symbol)+'/';
+ label.target='_blank';
+ label.rel='noopener noreferrer';
  item('h2',r.name,label);item('em',r.symbol,label);
  const graph=item('div','',row),pts=r.points||[];
  if(pts.length>1){
