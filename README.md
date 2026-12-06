@@ -1,4 +1,4 @@
-# Marknad 1.0.5
+# Marknad 1.0.6
 
 1. Packa upp zip-filen och lägg innehållet i ett GitHub-repo med render.yaml och server.mjs i roten.
 2. Logga in på Render, välj New → Blueprint och anslut repot. Granska gratisplanen och välj Deploy Blueprint.
@@ -9,6 +9,8 @@ Render kör både app och API. Din dator kan vara avstängd. För lokal provkör
 Appen frågar efter kurser var 15:e sekund i förgrunden. Varje rad visar Yahoos kurstid i svensk tid. Procenten beräknas mot föregående stängning enligt Yahoo. ES=F följer Yahoos löpande terminskontrakt. Valuta visas med fyra decimaler. Linjerna bygger på tillgängliga minutkurser. Fördröjning varierar per instrument. Yahoos inofficiella gränssnitt kan begränsa anrop från molnservrar. Hämtfel markeras även om en sparad kurs finns. Första anropet efter inaktivitet kan ta längre tid när gratisservern vaknar.
 
 Efter första laddningen kan appen öppnas från lokal cache och visa sparade kurser medan servern vaknar.
+
+USA:s femårsränta (^FVX) visas i procent med dagsförändringen i baspunkter.
 
 ## Uppdatera befintlig tjänst
 

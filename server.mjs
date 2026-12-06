@@ -8,6 +8,7 @@ const instruments = [
   ['^OMX', 'OMXS30', 'Index'],
   ['XACT-OMXS30.ST', 'XACT OMXS30 ESG', 'ETF'],
   ['XACTHDIV.ST', 'XACT Norden Högutdelande', 'ETF'],
+  ['^FVX', 'USA 5 år', 'Ränta'],
   ['SEK=X', 'USD/SEK', 'Valuta'],
   ['EURSEK=X', 'EUR/SEK', 'Valuta']
 ];
