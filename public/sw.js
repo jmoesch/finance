@@ -1,6 +1,6 @@
-const version = 'marknad-shell-1.0.4';
+const version = 'marknad-shell-1.0.5';
 const root = new URL('./', self.registration.scope);
-const assets = ['./', './app.js', './style.css', './manifest.webmanifest', './icon.png', './icon192.png'];
+const assets = ['./', './app.js', './style.css', './manifest.webmanifest', './icon.png', './icon192.png', './icon-maskable.png', './apple-touch-icon.png'];
 const urls = assets.map(path => new URL(path, root).href);
 
 self.oninstall = event => event.waitUntil((async () => {

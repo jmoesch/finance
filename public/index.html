@@ -1,1 +1,33 @@
-<!doctype html><html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f3f2eb"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon192.png"><link rel="stylesheet" href="./style.css"><title>Marknad</title><main><aside id="status" role="status">Hämtar kurser …</aside><section id="rows"></section></main><script src="./app.js"></script></html>
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f3f2eb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+  <link rel="stylesheet" href="./style.css">
+  <title>Marknad</title>
+</head>
+<body>
+  <main>
+    <h1 class="visually-hidden">Marknad</h1>
+    <p id="status" role="status">Hämtar kurser …</p>
+    <section id="rows" aria-label="Instrumentkurser"></section>
+    <noscript>
+      <style>#status { display: none; }</style>
+      <p class="startup-error">Aktivera JavaScript för att visa kurser.</p>
+    </noscript>
+  </main>
+  <script>
+    function showStartupError() {
+      const status = document.getElementById('status');
+      status.textContent = 'Kunde inte starta Marknad. Öppna appen igen när du har internet.';
+      status.dataset.state = 'error';
+    }
+  </script>
+  <script src="./app.js" defer onerror="showStartupError()"></script>
+</body>
+</html>
