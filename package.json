@@ -1,0 +1,10 @@
+{
+  "name": "marknad",
+  "version": "1.0.5",
+  "private": true,
+  "engines": { "node": ">=22.23.3 <23" },
+  "scripts": {
+    "start": "node server.mjs",
+    "check": "node --check server.mjs && node --check public/app.js && node --check public/sw.js && node -e \"const fs = require('node:fs'); const manifest = JSON.parse(fs.readFileSync('public/manifest.webmanifest', 'utf8')); for (const file of ['index.html', 'style.css', 'apple-touch-icon.png', ...manifest.icons.map(icon => icon.src)]) fs.accessSync('public/' + file);\""
+  }
+}
