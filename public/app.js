@@ -8,7 +8,8 @@ const clock = new Intl.DateTimeFormat('sv-SE', {
 const instruments = [
   ['^GSPC', 'S&P 500'], ['ES=F', 'E-mini S&P 500'], ['^GDAXI', 'DAX'],
   ['^OMX', 'OMXS30'], ['XACT-OMXS30.ST', 'XACT OMXS30 ESG'],
-  ['XACTHDIV.ST', 'XACT Norden Högutdelande'], ['SEK=X', 'USD/SEK'], ['EURSEK=X', 'EUR/SEK']
+  ['XACTHDIV.ST', 'XACT Norden Högutdelande'], ['^FVX', 'USA 5 år'],
+  ['SEK=X', 'USD/SEK'], ['EURSEK=X', 'EUR/SEK']
 ];
 const quotes = new Map();
 const svgNamespace = 'http://www.w3.org/2000/svg';
@@ -111,12 +112,18 @@ function showQuote(symbol, state) {
     draw(view.graph, quote);
     view.quote = quote;
   }
-  const digits = symbol.endsWith('=X') ? 4 : 2;
+  const isYield = symbol === '^FVX';
+  const digits = isYield ? 3 : symbol.endsWith('=X') ? 4 : 2;
   view.price.textContent = quote ? quote.price.toLocaleString('sv-SE', {
     minimumFractionDigits: digits, maximumFractionDigits: digits
-  }) : '—';
-  const change = quote?.change;
-  view.change.textContent = Number.isFinite(change) ? (change > 0 ? '+' : '') + change.toFixed(2).replace('.', ',') + ' %' : '';
+  }) + (isYield ? ' %' : '') : '—';
+  let change = quote?.change;
+  if (isYield && Number.isFinite(change)) {
+    change = quote.price * change / (1 + change / 100);
+  }
+  view.change.textContent = Number.isFinite(change)
+    ? (change > 0 ? '+' : '') + change.toFixed(isYield ? 1 : 2).replace('.', ',') + (isYield ? ' bp' : ' %')
+    : '';
   view.change.className = 'change ' + (change < 0 ? 'down' : 'up');
   view.time.textContent = quote ? clock.format(quote.time * 1000) : '';
   if (quote) view.time.dateTime = new Date(quote.time * 1000).toISOString();
