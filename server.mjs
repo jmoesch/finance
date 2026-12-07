@@ -14,8 +14,8 @@ const instruments = [
 ];
 
 const last = new Map();
-const snapshotDuration = 14_000;
-let snapshot, expires = 0, pending, retryAt = 0, rateLimitDelay = 30_000;
+const snapshotDuration = 60_000;
+let snapshot, expires = 0, pending, retryAt = 0, rateLimitDelay = snapshotDuration;
 
 function cachedQuote([symbol, name, type]) {
   return { ...(last.get(symbol) ?? { symbol, name, type }), error: true };
@@ -82,7 +82,7 @@ async function quotes() {
       rateLimitDelay = Math.min(rateLimitDelay * 2, 300_000);
       console.warn('Yahoo Finance HTTP 429', 'paus i sekunder', Math.ceil(delay / 1000));
     } else if (results.some(result => result.success)) {
-      rateLimitDelay = 30_000;
+      rateLimitDelay = snapshotDuration;
     }
     snapshot = results.map((result, index) => result.row ?? cachedQuote(instruments[index]));
     expires = Date.now() + snapshotDuration;
