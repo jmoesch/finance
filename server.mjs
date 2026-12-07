@@ -17,11 +17,12 @@ const instruments = [
 const USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
+const PROXY_URL = process.env.YAHOO_PROXY_URL?.trim() || '';
 const YAHOO_HOSTS = ['query1.finance.yahoo.com', 'query2.finance.yahoo.com'];
-const SNAPSHOT_TTL = 180_000; // 3 minuter mellan uppdateringar
+const SNAPSHOT_TTL = 180_000;
 const MIN_BACKOFF = 60_000;
 const MAX_BACKOFF = 600_000;
-const REQUEST_GAP_MS = 1_400; // Paus mellan varje enskilt instrument
+const REQUEST_GAP_MS = PROXY_URL ? 300 : 1_400;
 
 const last = new Map();
 let snapshot = null;
@@ -30,8 +31,6 @@ let pending = null;
 let retryAt = 0;
 let rateLimitDelay = MIN_BACKOFF;
 let hostIndex = 0;
-let yahooCookie = '';
-let cookieExpires = 0;
 
 function cachedQuote([symbol, name, type]) {
   return { ...(last.get(symbol) ?? { symbol, name, type }), error: true };
@@ -46,73 +45,28 @@ function retryDelay(header) {
   return Math.max(0, Date.parse(header) - Date.now()) || 0;
 }
 
-function jitter(baseMs, spread = 0.25) {
-  const delta = baseMs * spread;
-  return Math.round(baseMs - delta + Math.random() * delta * 2);
-}
-
-async function ensureCookie(force = false) {
-  if (!force && yahooCookie && Date.now() < cookieExpires) return yahooCookie;
-  try {
-    const res = await fetch('https://fc.yahoo.com', {
-      redirect: 'manual',
-      signal: AbortSignal.timeout(5000),
-      headers: {
-        'User-Agent': USER_AGENT,
-        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-        'Accept-Language': 'en-US,en;q=0.9,sv;q=0.8'
-      }
-    });
-    const rawCookies =
-      typeof res.headers.getSetCookie === 'function'
-        ? res.headers.getSetCookie()
-        : [res.headers.get('set-cookie')].filter(Boolean);
-
-    const parsed = rawCookies
-      .map(c => c.split(';')[0].trim())
-      .filter(Boolean)
-      .join('; ');
-
-    if (parsed) {
-      yahooCookie = parsed;
-      cookieExpires = Date.now() + 30 * 60_000;
-    }
-  } catch {
-    // Fortsätt utan cookie om fc.yahoo.com inte svarar
-  }
-  return yahooCookie;
-}
-
 async function quote(instrument) {
   const [symbol, name, type] = instrument;
   const host = YAHOO_HOSTS[hostIndex++ % YAHOO_HOSTS.length];
 
   try {
-    const cookie = await ensureCookie();
-    const url = new URL(`https://${host}/v8/finance/chart/${encodeURIComponent(symbol)}`);
-    url.search = new URLSearchParams({
-      range: '1d',
-      interval: '5m',
-      includePrePost: 'false'
-    });
+    const url = PROXY_URL
+      ? new URL(PROXY_URL)
+      : new URL(`https://${host}/v8/finance/chart/${encodeURIComponent(symbol)}`);
 
-    const headers = {
-      'User-Agent': USER_AGENT,
-      Accept: 'application/json, text/plain, */*',
-      'Accept-Language': 'en-US,en;q=0.9,sv;q=0.8',
-      Origin: 'https://finance.yahoo.com',
-      Referer: `https://finance.yahoo.com/quote/${encodeURIComponent(symbol)}/`
-    };
-    if (cookie) headers.Cookie = cookie;
+    url.search = PROXY_URL
+      ? new URLSearchParams({ symbol })
+      : new URLSearchParams({ range: '1d', interval: '5m', includePrePost: 'false' });
 
     const response = await fetch(url, {
       signal: AbortSignal.timeout(8000),
-      headers
+      headers: {
+        'User-Agent': USER_AGENT,
+        Accept: 'application/json'
+      }
     });
 
     if (response.status === 429) {
-      yahooCookie = '';
-      cookieExpires = 0;
       return {
         limited: true,
         retryAfter: retryDelay(response.headers.get('retry-after'))
@@ -163,7 +117,7 @@ async function refreshQuotes() {
   let rateLimitInfo = null;
 
   for (let i = 0; i < instruments.length; i++) {
-    if (i > 0) await sleep(jitter(REQUEST_GAP_MS));
+    if (i > 0) await sleep(REQUEST_GAP_MS);
 
     const result = await quote(instruments[i]);
     if (result.limited) {
@@ -192,12 +146,8 @@ async function refreshQuotes() {
 
 function quotes() {
   const now = Date.now();
-  if (now < retryAt) {
-    return snapshot ?? instruments.map(cachedQuote);
-  }
-  if (snapshot && now < expires) {
-    return snapshot;
-  }
+  if (now < retryAt) return snapshot ?? instruments.map(cachedQuote);
+  if (snapshot && now < expires) return snapshot;
 
   pending ??= refreshQuotes().finally(() => {
     pending = null;
