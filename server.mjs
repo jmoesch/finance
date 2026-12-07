@@ -19,10 +19,11 @@ const USER_AGENT =
 
 const PROXY_URL = process.env.YAHOO_PROXY_URL?.trim() || '';
 const YAHOO_HOSTS = ['query1.finance.yahoo.com', 'query2.finance.yahoo.com'];
-const SNAPSHOT_TTL = 180_000;
+const SNAPSHOT_TTL = 300_000;      // 5 minuter mellan uppdateringar
+const STALE_GRACE_MS = 900_000;    // Visa cachad kurs utan felflagga i upp till 15 min
 const MIN_BACKOFF = 60_000;
 const MAX_BACKOFF = 600_000;
-const REQUEST_GAP_MS = PROXY_URL ? 300 : 1_400;
+const REQUEST_GAP_MS = 1_400;      // 1,4 s paus mellan varje instrument
 
 const last = new Map();
 let snapshot = null;
@@ -33,7 +34,10 @@ let rateLimitDelay = MIN_BACKOFF;
 let hostIndex = 0;
 
 function cachedQuote([symbol, name, type]) {
-  return { ...(last.get(symbol) ?? { symbol, name, type }), error: true };
+  const entry = last.get(symbol);
+  if (!entry) return { symbol, name, type, error: true };
+  const isStale = Date.now() - entry.fetchedAt > STALE_GRACE_MS;
+  return isStale ? { ...entry.row, error: true } : entry.row;
 }
 
 function retryDelay(header) {
@@ -103,7 +107,7 @@ async function quote(instrument) {
       change: previous ? (meta.regularMarketPrice / previous - 1) * 100 : null,
       points
     };
-    last.set(symbol, row);
+    last.set(symbol, { row, fetchedAt: Date.now() });
     return { row, success: true };
   } catch (error) {
     const reason = error.name === 'TimeoutError' ? 'timeout' : error.message;
@@ -146,7 +150,7 @@ async function refreshQuotes() {
 
 function quotes() {
   const now = Date.now();
-  if (now < retryAt) return snapshot ?? instruments.map(cachedQuote);
+  if (now < retryAt) return instruments.map(cachedQuote);
   if (snapshot && now < expires) return snapshot;
 
   pending ??= refreshQuotes().finally(() => {
